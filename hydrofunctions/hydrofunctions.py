@@ -119,54 +119,6 @@ def get_nwis(site, service, start_date=None, end_date=None, stateCd=None,
 
     service = typing.check_NWIS_service(service)
 
-    header = {
-        'Accept-encoding': 'gzip',
-        'max-age': '120'
-    }
-
-    values = {
-        # specify version of nwis json. Based on WaterML1.1
-        # json,1.1 works; json%2C works; json1.1 DOES NOT WORK
-        'format': 'json,1.1',
-        'sites': typing.check_NWIS_site(site),
-        'stateCd': stateCd,
-        'countyCd': typing.check_NWIS_site(countyCd),
-        'bBox': typing.check_NWIS_bBox(bBox),
-        'parameterCd': parameterCd,
-        'period': period,
-        'startDT': start_date,
-        'endDT': end_date
-    }
-
-    # Check that site selcetion parameters are exclusive!
-    if (site and stateCd) or (stateCd and countyCd) or (site and countyCd) \
-        or (site and bBox):
-        raise ValueError("Select sites using either site, stateCd, "
-                         "countyCd, or bBox, but not more than one.")
-
-    # Check that time parameters are not both set.
-    # If neither is set, then NWIS will return the most recent observation.
-    if (start_date and period):
-        raise ValueError("Use either start_date or period, or neither, "
-                         "but not both.")
-
-    url = 'http://waterservices.usgs.gov/nwis/'
-    url = url + service + '/?'
-    response = requests.get(url, params=values, headers=header)
-    # requests will raise a 'ConnectionError' if the connection is refused
-    # or if we are disconnected from the internet.
-
-    # .get_nwis() will always return the response.
-
-    # Higher-level code that calls get_nwis() may decide to handle or
-    # report status codes that indicate something went wrong.
-
-    # Issue warnings for bad status codes
-    nwis_custom_status_codes(response)
-
-    return response
-
-
 def get_nwis_property(nwis_dict, key=None, remove_duplicates=False):
     """Returns a list containing property data from an NWIS response object.
 
@@ -207,6 +159,44 @@ def get_nwis_property(nwis_dict, key=None, remove_duplicates=False):
     #nwis_dict = response_obj.json()
 
     # strip header and all metadata.
+    ts = nwis_dict['value']['timeSeries']
+    msg = 'The NWIS reports that it does not' + \
+          ' have any data for this request.'
+
+    # This predefines what to expect in the response.
+    # Would it be better to look in the response for the key?
+    # Pseudo code
+    # skip stations with no data
+    # if key in tts['variable']:
+    #    v = etc
+    # elif key in tts['sourceInfo']:
+    #    v = etc
+    # elif key in tts:
+    #    v = etc
+    # else just return index or raise an error later
+    #
+    sourceInfo = ['siteName', 'siteCode', 'timeZoneInfo', 'geoLocation',
+                  'siteType', 'siteProperty']
+    variable = ['variableCode', 'variableName', 'variableDescription',
+                'valueType', 'unit', 'options', 'noDataValue']
+    root = ['name']
+    vals = []
+    try:
+        for idx, tts in enumerate(ts):
+            d = tts['values'][0]['value']
+            # skip stations with no data
+            if len(d) < 1:
+                continue
+            if remove_duplicates:
+                if v not in vals:
+                    vals.append(v)
+            else:
+                vals.append(v)
+    # Why catch this? If we can't find the key, we already return the index.
+    except:  # TODO: dangerous to use bare 'except'  clauses.
+        msg = 'The selected key "{}" could not be found'.format(key)
+        raise ValueError(msg)
+    return vals
     ts = nwis_dict['value']['timeSeries']
     msg = 'The NWIS reports that it does not' + \
           ' have any data for this request.'
