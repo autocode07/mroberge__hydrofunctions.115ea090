@@ -156,17 +156,6 @@ def cycleplot(DF, cycle='diurnal', compare=None):
         # If there is only one subplot, it gets returned as a single subplot instead of as a numpy array. In this case, we convert it to an array.
         axs = np.array([axs])
 
-    for i, item in enumerate(compare):
-        axs[i].plot(mean.loc[item], label='mean')
-        # axs[i].plot(Q2.loc[item], label='20th percentile', color='black', linestyle='dotted', linewidth=2)
-        axs[i].plot(Q5.loc[item], label='median', color='black', linestyle='dotted', linewidth=2)
-        # axs[i].plot(Q8.loc[item], label='80th percentile', color='grey', linestyle='dashed', linewidth=1)
-        axs[i].fill_between(Q2.loc[item].index, Q2.loc[item].values.flatten(), Q8.loc[item].values.flatten(), facecolor='grey', alpha=0.5)
-        axs[i].fill_between(Q4.loc[item].index, Q4.loc[item].values.flatten(), Q6.loc[item].values.flatten(), facecolor='grey', alpha=0.5)
-        axs[i].set_title(sub_titles[i])
-        # axs[i].xaxis.set_major_locator(plt.MaxNLocator(4))
-        # axs[i].xaxis.set_major_formatter(matplotlib.dates.DateFormatter('%H'))
-
     # Set the legend on either the ax or fig.
     axs[0].legend(loc='best', fancybox=True, framealpha=0.5)
     # fig.legend(loc='upper center', shadow=True, frameon=True, fancybox=True, framealpha=0.5)
