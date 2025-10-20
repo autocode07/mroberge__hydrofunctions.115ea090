@@ -53,28 +53,22 @@ def check_NWIS_bBox(input):
 def check_NWIS_site(input):
     """Checks that the USGS station site id is valid.
     """
-    msg = "NWIS station id(s) should be a string or list of strings, \
-           often in the form of an eight digit number enclosed in quotes. \
-           Actual value: {}".format(input)
-    output = ""
     if input is None:
         return None
-    # assume that if it is a string it will be fine as is.
-    # don't accept a series of sites in a single string.
-    # Test for and reject empty strings: empty strings are falsy.
-    if isinstance(input, str) and input:
+    
+    msg = 'NWIS site should be a string containing 8-15 digits representing ' + \
+          'a USGS monitoring station ID. Actual value: {}'.format(input)
+    
+    # Check if input is a non-empty string
+    if not isinstance(input, str) or not input:
+        raise TypeError(msg)
+    
+    # Use regex to check that site ID contains only digits and is 8-15 characters long
+    pattern = r"^\d{8,15}$"
+    site_pattern = re.compile(pattern)
+    
+    if site_pattern.match(input):
         return input
-        # input = input.split(',')
-    # test for input is a list and it is not empty
-    elif isinstance(input, list) and input:
-        for s in input:
-            if isinstance(s, str) and s:
-                output = output + s + ','
-            else:
-                raise TypeError(msg + "   bad element: {}".format(s))
-        # format:  ['0123', '567'] ==> "0123,567"
-        # remove the last comma
-        return output[:-1]
     else:
         raise TypeError(msg)
 
